@@ -26,7 +26,27 @@ describe("distância", () => {
   });
 });
 
+const iberia: ProgramaTabelaFixa = {
+  nome: "Iberia",
+  milhasFixas: null,
+  faixas: [
+    { ateMilhasVoadas: 650, milhas: 6000 },
+    { ateMilhasVoadas: 1151, milhas: 9000 },
+    { ateMilhasVoadas: 2000, milhas: 11000 },
+    { ateMilhasVoadas: 3000, milhas: 13000 },
+    { ateMilhasVoadas: 4000, milhas: 20750 },
+  ],
+  milheiroBrl: 70,
+};
+
 describe("custo pela tabela fixa", () => {
+  it("Iberia: ponte aérea na 1ª faixa, Rio-Recife na 3ª", () => {
+    expect(custoPelaTabela(iberia, "GRU", "SDU", 45)!.milhas).toBe(6000);
+    const c = custoPelaTabela(iberia, "GIG", "REC", 45)!;
+    expect(c.milhas).toBe(11000);
+    expect(c.equivalenteBrl).toBe(815); // 11 × 70 + 45
+    expect(custoPelaTabela(iberia, "POA", "MAO", 45)!.milhas).toBe(11000);
+  });
   it("usa a faixa de distância", () => {
     const c = custoPelaTabela(flyingClub, "GIG", "REC", 45)!;
     expect(c.milhas).toBe(22500);
