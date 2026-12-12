@@ -21,7 +21,7 @@ export default async function Configuracoes() {
         <label>
           Chat ID do Telegram
           <input name="telegramChatId" defaultValue={cfg.telegramChatId ?? ""} placeholder="123456789" />
-          <span className="suave">O token do bot fica na variável TELEGRAM_BOT_TOKEN do worker.</span>
+          <span className="suave">Opcional se TELEGRAM_CHAT_ID estiver definido no worker; o valor daqui tem prioridade. O token do bot fica em TELEGRAM_BOT_TOKEN.</span>
         </label>
         <label>
           Cooldown de alertas (horas)

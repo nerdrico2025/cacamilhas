@@ -1,0 +1,5 @@
+# Só para rodar na sua máquina: publica o painel em http://localhost:3000.
+services:
+  web:
+    ports:
+      - "3000:3000"
