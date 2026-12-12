@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { limitarTrechos, paraDataISO, trechosDaJanela, type Trecho } from "@cacamilhas/core";
+import { paraDataISO, trechosDaVarredura, type Trecho } from "@cacamilhas/core";
 import type { Route } from "@prisma/client";
 import { config } from "./config.js";
 import { lerConfiguracoes, prisma } from "./db.js";
@@ -15,6 +15,8 @@ export interface DadosBusca {
 export interface DadosAvaliacao {
   routeId: string;
   runId: string;
+  /** Em quantas varreduras a janela inteira é coberta (janelas grandes são feitas em blocos). */
+  totalBlocos?: number;
 }
 
 export function janelaDaRota(r: Route) {
@@ -33,21 +35,27 @@ export function janelaDaRota(r: Route) {
 
 /** Cria uma varredura: uma consulta por trecho e, no fim, a avaliação dos preços. */
 export async function criarVarredura(rota: Route): Promise<string | null> {
-  const todos = trechosDaJanela(janelaDaRota(rota), paraDataISO(new Date()));
-  const { trechos, cortados } = limitarTrechos(todos, config.maxConsultasPorVarredura);
+  // Janelas maiores que uma varredura são cobertas em blocos: cada varredura pega o bloco seguinte.
+  const rodada = (await prisma.searchLog.groupBy({ by: ["runId"], where: { routeId: rota.id } })).length;
+  const { trechos, bloco, totalBlocos } = trechosDaVarredura(
+    janelaDaRota(rota),
+    paraDataISO(new Date()),
+    config.maxConsultasPorVarredura,
+    rodada,
+  );
   await prisma.route.update({ where: { id: rota.id }, data: { lastCheckedAt: new Date() } });
   if (trechos.length === 0) {
     console.log(`[agendador] rota ${rota.id} sem datas futuras na janela`);
     return null;
   }
-  if (cortados > 0) {
-    console.warn(`[agendador] rota ${rota.id}: ${cortados} consultas ficaram de fora (MAX_SEARCHES_PER_RUN=${config.maxConsultasPorVarredura})`);
+  if (totalBlocos > 1) {
+    console.log(`[agendador] rota ${rota.id}: janela grande, varrendo o bloco ${bloco + 1} de ${totalBlocos} (MAX_SEARCHES_PER_RUN=${config.maxConsultasPorVarredura})`);
   }
   const runId = randomUUID();
   await fluxos.add({
     name: "avaliar",
     queueName: FILA_AVALIACAO,
-    data: { routeId: rota.id, runId } satisfies DadosAvaliacao,
+    data: { routeId: rota.id, runId, totalBlocos } satisfies DadosAvaliacao,
     opts: { removeOnComplete: 200, removeOnFail: 500 },
     children: trechos.map((trecho) => ({
       name: "buscar",

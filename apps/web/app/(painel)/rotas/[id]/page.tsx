@@ -107,7 +107,7 @@ export default async function DetalheRota({ params }: { params: Promise<{ id: st
       <div className="secao-titulo"><h2>Smiles</h2></div>
       <div className="duas-colunas">
         <div className="cartao">
-          <div className="cartao-corpo" style={{ paddingBottom: 8 }}><h2 style={{ fontSize: 16 }}>Tarifas da última varredura</h2></div>
+          <div className="cartao-corpo" style={{ paddingBottom: 8 }}><h2 style={{ fontSize: 16 }}>Tarifas mais recentes</h2></div>
           {snapshots.length === 0 ? (
             <div className="cartao-corpo suave">Nada coletado ainda. Use “Buscar agora” ou espere a próxima varredura.</div>
           ) : (

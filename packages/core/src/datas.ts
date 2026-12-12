@@ -66,6 +66,35 @@ export function trechosDaJanela(j: JanelaRota, hoje: DataISO): Trecho[] {
   return trechos;
 }
 
+/**
+ * Divide a janela em blocos que cabem em uma varredura (no máximo `max` consultas),
+ * das datas mais próximas para as mais distantes, misturando idas e voltas.
+ * Cada varredura usa o bloco seguinte (`rodada`), então janelas grandes são cobertas aos poucos.
+ * A avaliação junta os preços mais recentes de cada data, mesmo vindos de varreduras diferentes.
+ */
+export function blocosDaJanela(j: JanelaRota, hoje: DataISO, max: number): Trecho[][] {
+  const todos = [...trechosDaJanela(j, hoje)].sort((x, y) =>
+    x.date === y.date ? (x.direction === "OUTBOUND" ? -1 : 1) : x.date < y.date ? -1 : 1,
+  );
+  const tamanho = Math.max(1, max);
+  const blocos: Trecho[][] = [];
+  for (let i = 0; i < todos.length; i += tamanho) blocos.push(todos.slice(i, i + tamanho));
+  return blocos;
+}
+
+/** Consultas de uma varredura: o bloco da vez e quantas consultas a janela inteira tem. */
+export function trechosDaVarredura(
+  j: JanelaRota,
+  hoje: DataISO,
+  max: number,
+  rodada: number,
+): { trechos: Trecho[]; bloco: number; totalBlocos: number } {
+  const blocos = blocosDaJanela(j, hoje, max);
+  if (blocos.length === 0) return { trechos: [], bloco: 0, totalBlocos: 0 };
+  const bloco = ((rodada % blocos.length) + blocos.length) % blocos.length;
+  return { trechos: blocos[bloco], bloco, totalBlocos: blocos.length };
+}
+
 /** Limita o número de consultas por varredura, mantendo as datas mais próximas. */
 export function limitarTrechos(trechos: Trecho[], max: number): { trechos: Trecho[]; cortados: number } {
   if (trechos.length <= max) return { trechos, cortados: 0 };

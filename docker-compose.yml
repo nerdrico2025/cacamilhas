@@ -33,6 +33,7 @@ services:
       REDIS_URL: redis://redis:6379
       PAINEL_USUARIO: ${PAINEL_USUARIO:-admin}
       PAINEL_SENHA: ${PAINEL_SENHA:?defina PAINEL_SENHA}
+      MAX_SEARCHES_PER_RUN: ${MAX_SEARCHES_PER_RUN:-12}
     # Sem "ports": no Easypanel o acesso é pelo domínio, apontando para o serviço web na porta 3000.
     # Para rodar localmente, use: docker compose -f docker-compose.yml -f docker-compose.local.yml up
     expose:
