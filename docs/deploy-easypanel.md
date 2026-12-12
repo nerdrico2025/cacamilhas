@@ -17,7 +17,8 @@ painel (`web`) e coletor (`worker`). O painel aplica as migrações do banco soz
 | Variável | Obrigatória | O que colocar |
 | --- | --- | --- |
 | `POSTGRES_PASSWORD` | sim | Senha do banco. Use só letras e números, porque ela entra na URL de conexão. |
-| `PAINEL_SENHA` | sim | Senha para entrar no painel. |
+| `PAINEL_USUARIO` | não | Usuário do login do painel (padrão `admin`). |
+| `PAINEL_SENHA` | sim | Senha para entrar no painel. Trocar a senha encerra as sessões abertas. |
 | `TELEGRAM_BOT_TOKEN` | sim, para alertas | Token do @BotFather. |
 | `TELEGRAM_CHAT_ID` | sim, para alertas | O número do passo 1. Também dá para salvar pelo painel em Configurações. |
 | `FLIGHT_PROVIDER` | não | `smiles` (padrão) ou `exemplo` (preços falsos, para testar sem consultar a Smiles). |
@@ -35,6 +36,7 @@ painel (`web`) e coletor (`worker`). O painel aplica as migrações do banco soz
 
    ```env
    POSTGRES_PASSWORD=umasenhaforte123
+   PAINEL_USUARIO=rafael
    PAINEL_SENHA=outrasenha
    TELEGRAM_BOT_TOKEN=123456:ABC-xyz
    TELEGRAM_CHAT_ID=123456789
@@ -50,7 +52,7 @@ painel (`web`) e coletor (`worker`). O painel aplica as migrações do banco soz
 
 1. Em **Domains**, adicione um domínio (ou use o subdomínio que o Easypanel oferece).
 2. Aponte para o serviço **web**, porta **3000**, protocolo **HTTP** (o Easypanel cuida do HTTPS).
-3. Abra o endereço. O navegador pede usuário e senha: o usuário pode ser qualquer um, a senha é `PAINEL_SENHA`.
+3. Abra o endereço e entre com `PAINEL_USUARIO` e `PAINEL_SENHA`. A sessão dura 30 dias.
 
 Não ponha domínio no Postgres, no Redis nem no worker.
 

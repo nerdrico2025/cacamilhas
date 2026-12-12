@@ -7,6 +7,19 @@ import { filas } from "@/lib/filas";
 
 const IATA = /^[A-Z]{3}$/;
 
+const ROTULOS: Record<string, string> = {
+  minDays: "estadia mínima",
+  maxDays: "estadia máxima",
+  maxStops: "máximo de paradas",
+  adults: "adultos",
+  targetPriceBrl: "alvo em reais",
+  targetMiles: "alvo em milhas",
+  checkIntervalHours: "intervalo",
+  smilesMileCostBrl: "valor do milheiro",
+  estimatedTaxBrl: "taxa estimada",
+  alertCooldownHours: "cooldown",
+};
+
 function texto(f: FormData, k: string): string {
   return String(f.get(k) ?? "").trim();
 }
@@ -15,7 +28,7 @@ function inteiroOpcional(f: FormData, k: string): number | null {
   const v = texto(f, k);
   if (v === "") return null;
   const n = Number(v);
-  if (!Number.isInteger(n) || n < 0) throw new Error(`Campo ${k} inválido`);
+  if (!Number.isInteger(n) || n < 0) throw new Error(`Valor inválido em ${ROTULOS[k] ?? k}.`);
   return n;
 }
 
@@ -23,7 +36,7 @@ function decimalOpcional(f: FormData, k: string): number | null {
   const v = texto(f, k).replace(",", ".");
   if (v === "") return null;
   const n = Number(v);
-  if (!Number.isFinite(n) || n < 0) throw new Error(`Campo ${k} inválido`);
+  if (!Number.isFinite(n) || n < 0) throw new Error(`Valor inválido em ${ROTULOS[k] ?? k}.`);
   return n;
 }
 
@@ -31,21 +44,38 @@ function dias(f: FormData, k: string): number[] {
   return f.getAll(k).map(Number).filter((n) => Number.isInteger(n) && n >= 0 && n <= 6);
 }
 
-export async function criarRota(f: FormData) {
+export interface EstadoForm {
+  erro: string | null;
+}
+
+export async function criarRota(_: EstadoForm, f: FormData): Promise<EstadoForm> {
+  try {
+    await gravarRota(f);
+  } catch (e) {
+    return { erro: (e as Error).message };
+  }
+  revalidatePath("/");
+  redirect("/");
+}
+
+async function gravarRota(f: FormData) {
   const origin = texto(f, "origin").toUpperCase();
   const destination = texto(f, "destination").toUpperCase();
-  if (!IATA.test(origin) || !IATA.test(destination)) throw new Error("Use códigos IATA de 3 letras");
+  if (!IATA.test(origin) || !IATA.test(destination)) throw new Error("Use códigos de aeroporto com 3 letras, como GIG e REC.");
+  if (origin === destination) throw new Error("Origem e destino precisam ser diferentes.");
   const tripType = texto(f, "tripType") === "ROUND_TRIP" ? "ROUND_TRIP" : "ONE_WAY";
   const dateStart = texto(f, "dateStart");
   const dateEnd = texto(f, "dateEnd");
-  if (!dateStart || !dateEnd || dateEnd < dateStart) throw new Error("Janela de datas inválida");
+  if (!dateStart || !dateEnd) throw new Error("Informe o início e o fim da janela de ida.");
+  if (dateEnd < dateStart) throw new Error("O fim da janela precisa ser depois do início.");
   const minDays = inteiroOpcional(f, "minDays");
   const maxDays = inteiroOpcional(f, "maxDays");
-  if (tripType === "ROUND_TRIP" && (minDays === null || maxDays === null || maxDays < minDays || minDays < 1)) {
-    throw new Error("Para ida e volta, informe a estadia mínima e máxima");
+  if (tripType === "ROUND_TRIP" && (minDays === null || maxDays === null || minDays < 1 || maxDays < minDays)) {
+    throw new Error("Para ida e volta, informe a estadia mínima e a máxima (a máxima não pode ser menor).");
   }
   const targetPriceBrl = decimalOpcional(f, "targetPriceBrl");
   const targetMiles = inteiroOpcional(f, "targetMiles");
+  if (targetPriceBrl === null && targetMiles === null) throw new Error("Defina pelo menos um alvo: em reais ou em milhas.");
 
   await prisma.route.create({
     data: {
@@ -66,8 +96,6 @@ export async function criarRota(f: FormData) {
       checkIntervalHours: Math.max(1, inteiroOpcional(f, "checkIntervalHours") ?? 6),
     },
   });
-  revalidatePath("/");
-  redirect("/");
 }
 
 export async function alternarRota(f: FormData) {
@@ -99,24 +127,29 @@ export async function retomarColetor() {
   revalidatePath("/");
 }
 
-export async function salvarConfiguracoes(f: FormData) {
-  const milheiro = decimalOpcional(f, "smilesMileCostBrl");
-  const taxa = decimalOpcional(f, "estimatedTaxBrl");
-  const cooldown = inteiroOpcional(f, "alertCooldownHours");
-  await prisma.settings.upsert({
-    where: { id: 1 },
-    create: { id: 1 },
-    update: {},
-  });
-  await prisma.settings.update({
-    where: { id: 1 },
-    data: {
-      ...(milheiro !== null && { smilesMileCostBrl: milheiro }),
-      ...(taxa !== null && { estimatedTaxBrl: taxa }),
-      ...(cooldown !== null && { alertCooldownHours: cooldown }),
-      telegramChatId: texto(f, "telegramChatId") || null,
-    },
-  });
-  revalidatePath("/configuracoes");
-  redirect("/");
+export interface EstadoConfig {
+  erro: string | null;
+  salvoEm: number | null;
+}
+
+export async function salvarConfiguracoes(_: EstadoConfig, f: FormData): Promise<EstadoConfig> {
+  try {
+    const milheiro = decimalOpcional(f, "smilesMileCostBrl");
+    const taxa = decimalOpcional(f, "estimatedTaxBrl");
+    const cooldown = inteiroOpcional(f, "alertCooldownHours");
+    await prisma.settings.upsert({ where: { id: 1 }, create: { id: 1 }, update: {} });
+    await prisma.settings.update({
+      where: { id: 1 },
+      data: {
+        ...(milheiro !== null && { smilesMileCostBrl: milheiro }),
+        ...(taxa !== null && { estimatedTaxBrl: taxa }),
+        ...(cooldown !== null && { alertCooldownHours: cooldown }),
+        telegramChatId: texto(f, "telegramChatId") || null,
+      },
+    });
+  } catch (e) {
+    return { erro: (e as Error).message, salvoEm: null };
+  }
+  revalidatePath("/", "layout");
+  return { erro: null, salvoEm: Date.now() };
 }
