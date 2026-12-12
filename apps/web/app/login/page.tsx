@@ -1,9 +1,17 @@
 import { FormLogin } from "./form";
 
+const MOTIVOS: Record<string, string> = {
+  "sem-cookie": "o navegador não guardou o cookie de login (código sem-cookie).",
+  formato: "o cookie de login chegou com formato inválido (código formato).",
+  vencida: "a sessão já estava vencida (código vencida).",
+  assinatura: "a assinatura do cookie não confere; a senha do painel pode ter mudado (código assinatura).",
+};
+
 export const metadata = { title: "Entrar · Caça Milhas" };
 
-export default async function Login({ searchParams }: { searchParams: Promise<{ volta?: string }> }) {
-  const { volta } = await searchParams;
+export default async function Login({ searchParams }: { searchParams: Promise<{ volta?: string; motivo?: string }> }) {
+  const { volta, motivo } = await searchParams;
+  const aviso = motivo ? (MOTIVOS[motivo] ?? `motivo: ${motivo}`) : null;
   return (
     <div className="login">
       <div className="login-arte" aria-hidden>
@@ -20,6 +28,11 @@ export default async function Login({ searchParams }: { searchParams: Promise<{ 
             <h1>Entrar</h1>
             <p>Acesse o seu painel do Caça Milhas.</p>
           </div>
+          {aviso && (
+            <p className="erro-form" style={{ marginBottom: 16 }}>
+              Usuário e senha aceitos, mas o painel não conseguiu manter a sessão: {aviso}
+            </p>
+          )}
           <FormLogin volta={volta ?? "/"} />
         </div>
       </div>

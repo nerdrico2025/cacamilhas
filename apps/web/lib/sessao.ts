@@ -56,16 +56,32 @@ export async function criarSessao(usuario: string, agora = Date.now()): Promise<
   return `${corpo}.${await assinar(corpo)}`;
 }
 
+export type MotivoSessao = "sem-cookie" | "formato" | "vencida" | "assinatura";
+
+/** Valida o cookie e diz o motivo quando ele é recusado. */
+export async function verificarSessao(
+  valor: string | undefined,
+  agora = Date.now(),
+): Promise<{ usuario: string } | { motivo: MotivoSessao }> {
+  if (!valor) return { motivo: "sem-cookie" };
+  const partes = valor.split(".");
+  if (partes.length !== 3) return { motivo: "formato" };
+  const [usuario, expira, assinatura] = partes;
+  if (!/^\d+$/.test(expira)) return { motivo: "formato" };
+  if (Number(expira) < agora) return { motivo: "vencida" };
+  if (!iguais(assinatura, await assinar(`${usuario}.${expira}`))) return { motivo: "assinatura" };
+  const nome = decodificar(usuario);
+  return nome === null ? { motivo: "formato" } : { usuario: nome };
+}
+
 /** Devolve o usuário da sessão, ou null se o cookie for inválido ou estiver vencido. */
 export async function lerSessao(valor: string | undefined, agora = Date.now()): Promise<string | null> {
-  if (!valor) return null;
-  const partes = valor.split(".");
-  if (partes.length !== 3) return null;
-  const [usuario, expira, assinatura] = partes;
-  if (!/^\d+$/.test(expira) || Number(expira) < agora) return null;
-  if (!iguais(assinatura, await assinar(`${usuario}.${expira}`))) return null;
-  return decodificar(usuario);
+  const r = await verificarSessao(valor, agora);
+  return "usuario" in r ? r.usuario : null;
 }
+
+/** Marca curta gravada no login, para saber se o navegador descartou o cookie da sessão. */
+export const COOKIE_MARCA_LOGIN = "cm_login";
 
 export function usuarioDoPainel(): string {
   return process.env.PAINEL_USUARIO || "admin";
