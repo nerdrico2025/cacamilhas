@@ -3,11 +3,16 @@
   "private": true,
   "version": "0.1.0",
   "description": "Monitor pessoal de passagens GOL/Smiles",
-  "workspaces": ["packages/*", "apps/*"],
-  "engines": { "node": ">=22" },
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "engines": {
+    "node": ">=22"
+  },
   "scripts": {
     "build": "npm run db:generate && npm run build -w @cacamilhas/core && npm run build -w @cacamilhas/worker && npm run build -w @cacamilhas/web",
-    "test": "npm run test -w @cacamilhas/core",
+    "test": "npm run test -w @cacamilhas/core && npm run test -w @cacamilhas/web",
     "typecheck": "npm run typecheck --workspaces --if-present",
     "db:generate": "prisma generate",
     "db:migrate": "prisma migrate deploy",

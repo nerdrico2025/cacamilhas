@@ -1,6 +1,7 @@
 /**
  * Sessão do painel: cookie assinado com HMAC-SHA256 (Web Crypto, funciona no middleware e no servidor).
- * Valor do cookie: "<usuario>.<expira_em_ms>.<assinatura>".
+ * Valor do cookie: "<usuario em base64url>.<expira_em_ms>.<assinatura>".
+ * O usuário vai em base64url para que pontos (ex.: um e-mail) não quebrem o formato.
  */
 export const COOKIE_SESSAO = "cm_sessao";
 export const DURACAO_SESSAO_MS = 30 * 24 * 60 * 60 * 1000;
@@ -37,8 +38,21 @@ export function iguais(a: string, b: string): boolean {
   return dif === 0;
 }
 
+function codificar(texto: string): string {
+  return base64url(new TextEncoder().encode(texto).buffer as ArrayBuffer);
+}
+
+function decodificar(b64: string): string | null {
+  try {
+    const bin = atob(b64.replace(/-/g, "+").replace(/_/g, "/"));
+    return new TextDecoder().decode(Uint8Array.from(bin, (c) => c.charCodeAt(0)));
+  } catch {
+    return null;
+  }
+}
+
 export async function criarSessao(usuario: string, agora = Date.now()): Promise<string> {
-  const corpo = `${encodeURIComponent(usuario)}.${agora + DURACAO_SESSAO_MS}`;
+  const corpo = `${codificar(usuario)}.${agora + DURACAO_SESSAO_MS}`;
   return `${corpo}.${await assinar(corpo)}`;
 }
 
@@ -50,7 +64,7 @@ export async function lerSessao(valor: string | undefined, agora = Date.now()): 
   const [usuario, expira, assinatura] = partes;
   if (!/^\d+$/.test(expira) || Number(expira) < agora) return null;
   if (!iguais(assinatura, await assinar(`${usuario}.${expira}`))) return null;
-  return decodeURIComponent(usuario);
+  return decodificar(usuario);
 }
 
 export function usuarioDoPainel(): string {
