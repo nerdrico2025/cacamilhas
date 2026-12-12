@@ -11,7 +11,7 @@ import {
   type TarifaVoo,
 } from "@cacamilhas/core";
 import type { Job } from "bullmq";
-import type { PriceSnapshot } from "@prisma/client";
+import type { PriceSnapshot, Route } from "@prisma/client";
 import { janelaDaRota, type DadosAvaliacao } from "./agendador.js";
 import { config } from "./config.js";
 import { lerConfiguracoes, prisma } from "./db.js";
@@ -31,14 +31,44 @@ function paraTarifa(s: PriceSnapshot): TarifaVoo {
   };
 }
 
+const HORA_MS = 3600_000;
+
+/**
+ * Preços mais recentes de cada data da rota. Janelas grandes são varridas em blocos,
+ * então a ida pode ter vindo de uma varredura e a volta de outra. Para cada data vale
+ * só a consulta mais recente que deu certo, e consultas velhas demais ficam de fora.
+ */
+async function precosRecentes(rota: Route, totalBlocos: number): Promise<PriceSnapshot[]> {
+  const idadeMaxMs = Math.min(7 * 24 * HORA_MS, Math.max(24 * HORA_MS, totalBlocos * rota.checkIntervalHours * HORA_MS * 1.5));
+  const desde = new Date(Date.now() - idadeMaxMs);
+  const logs = await prisma.searchLog.findMany({
+    where: { routeId: rota.id, status: "OK", createdAt: { gte: desde } },
+    orderBy: { createdAt: "desc" },
+    select: { runId: true, origin: true, destination: true, departureDate: true },
+  });
+  const chave = (direcao: string, data: Date) => `${direcao}|${paraDataISO(data)}`;
+  const ultimaVarredura = new Map<string, string>();
+  for (const l of logs) {
+    const direcao = l.origin === rota.origin ? "OUTBOUND" : "INBOUND";
+    const k = chave(direcao, l.departureDate);
+    if (!ultimaVarredura.has(k)) ultimaVarredura.set(k, l.runId);
+  }
+  const runIds = [...new Set(ultimaVarredura.values())];
+  if (runIds.length === 0) return [];
+  const snaps = await prisma.priceSnapshot.findMany({
+    where: { routeId: rota.id, runId: { in: runIds }, priceMiles: { not: null } },
+  });
+  return snaps.filter((s) => ultimaVarredura.get(chave(s.direction, s.departureDate)) === s.runId);
+}
+
 /** Depois que todas as consultas da varredura terminam: calcula as opções e dispara alertas. */
 export async function processarAvaliacao(job: Job<DadosAvaliacao>): Promise<void> {
-  const { routeId, runId } = job.data;
+  const { routeId, runId, totalBlocos = 1 } = job.data;
   const rota = await prisma.route.findUnique({ where: { id: routeId } });
   if (!rota) return;
   const cfg = await lerConfiguracoes();
 
-  const snaps = await prisma.priceSnapshot.findMany({ where: { routeId, runId, priceMiles: { not: null } } });
+  const snaps = await precosRecentes(rota, totalBlocos);
   const idas = snaps.filter((s) => s.direction === "OUTBOUND").map(paraTarifa);
   const voltas = snaps.filter((s) => s.direction === "INBOUND").map(paraTarifa);
 

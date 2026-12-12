@@ -39,18 +39,38 @@ export interface ResumoRota {
   snapshots: PriceSnapshot[];
 }
 
-/** Melhor opção da última varredura com resultado, calculada com o milheiro atual. */
+/**
+ * Preço mais recente de cada data da rota (até 7 dias). Janelas grandes são varridas
+ * em blocos, então as datas podem vir de varreduras diferentes. Mesma regra do worker.
+ */
+async function precosRecentes(rota: Route): Promise<PriceSnapshot[]> {
+  const desde = new Date(Date.now() - 7 * 24 * 3600_000);
+  const logs = await prisma.searchLog.findMany({
+    where: { routeId: rota.id, status: "OK", createdAt: { gte: desde } },
+    orderBy: { createdAt: "desc" },
+    select: { runId: true, origin: true, departureDate: true },
+  });
+  const chave = (direcao: string, data: Date) => `${direcao}|${paraDataISO(data)}`;
+  const ultima = new Map<string, string>();
+  for (const l of logs) {
+    const k = chave(l.origin === rota.origin ? "OUTBOUND" : "INBOUND", l.departureDate);
+    if (!ultima.has(k)) ultima.set(k, l.runId);
+  }
+  const runIds = [...new Set(ultima.values())];
+  if (runIds.length === 0) return [];
+  const snaps = await prisma.priceSnapshot.findMany({
+    where: { routeId: rota.id, runId: { in: runIds }, priceMiles: { not: null } },
+    orderBy: [{ direction: "asc" }, { departureDate: "asc" }, { priceMiles: "asc" }],
+  });
+  return snaps.filter((s) => ultima.get(chave(s.direction, s.departureDate)) === s.runId);
+}
+
+/** Melhor opção com os preços mais recentes de cada data, calculada com o milheiro atual. */
 export async function resumirRota(rota: Route, cfg: Settings): Promise<ResumoRota> {
-  const [ultimoLog, ultimoOk] = await Promise.all([
+  const [ultimoLog, snapshots] = await Promise.all([
     prisma.searchLog.findFirst({ where: { routeId: rota.id }, orderBy: { createdAt: "desc" } }),
-    prisma.searchLog.findFirst({ where: { routeId: rota.id, status: "OK" }, orderBy: { createdAt: "desc" } }),
+    precosRecentes(rota),
   ]);
-  const snapshots = ultimoOk
-    ? await prisma.priceSnapshot.findMany({
-        where: { routeId: rota.id, runId: ultimoOk.runId, priceMiles: { not: null } },
-        orderBy: [{ direction: "asc" }, { departureDate: "asc" }, { priceMiles: "asc" }],
-      })
-    : [];
   const opcoes = montarOportunidades(
     janela(rota),
     { directOnly: rota.directOnly, maxStops: rota.maxStops },
