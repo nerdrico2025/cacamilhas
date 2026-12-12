@@ -32,9 +32,13 @@ configurável no painel.
 
 ## Rodando com Docker (Easypanel)
 
+Passo a passo do Easypanel: [docs/deploy-easypanel.md](docs/deploy-easypanel.md).
+
+Localmente:
+
 ```bash
-cp .env.example .env   # preencha as senhas e o token do bot
-docker compose up -d --build
+cp .env.example .env   # preencha as senhas e o Telegram
+docker compose -f docker-compose.yml -f docker-compose.local.yml up -d --build
 ```
 
 O painel fica em `http://localhost:3000` (usuário qualquer, senha `PAINEL_SENHA`). O serviço `web` aplica as
@@ -67,6 +71,7 @@ DATABASE_URL=... REDIS_URL=... PAINEL_SENHA=teste npm run dev:web
 | `REDIS_URL` | web, worker | `redis://localhost:6379` | Filas |
 | `PAINEL_SENHA` | web | | Senha do painel (obrigatória) |
 | `TELEGRAM_BOT_TOKEN` | worker | | Bot do Telegram |
+| `TELEGRAM_CHAT_ID` | worker | | Chat que recebe os alertas (o valor salvo no painel tem prioridade) |
 | `FLIGHT_PROVIDER` | worker | `smiles` | `smiles` ou `exemplo` |
 | `SEARCH_MIN_INTERVAL_MS` | worker | `30000` | Intervalo mínimo entre consultas |
 | `SEARCH_JITTER_MS` | worker | `15000` | Espera aleatória extra |

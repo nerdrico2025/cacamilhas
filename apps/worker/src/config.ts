@@ -9,6 +9,8 @@ function inteiro(nome: string, padrao: number): number {
 export const config = {
   redisUrl: process.env.REDIS_URL ?? "redis://localhost:6379",
   telegramToken: process.env.TELEGRAM_BOT_TOKEN ?? "",
+  /** Chat padrão; o chat id salvo no painel tem prioridade. */
+  telegramChatId: process.env.TELEGRAM_CHAT_ID ?? "",
   /** "smiles" usa o site real; "exemplo" gera preços falsos para testar sem consultar a Smiles. */
   provider: (process.env.FLIGHT_PROVIDER ?? "smiles") as "smiles" | "exemplo",
   /** Intervalo mínimo entre duas consultas à Smiles. */

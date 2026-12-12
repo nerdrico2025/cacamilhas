@@ -32,8 +32,10 @@ services:
       DATABASE_URL: postgresql://cacamilhas:${POSTGRES_PASSWORD}@postgres:5432/cacamilhas
       REDIS_URL: redis://redis:6379
       PAINEL_SENHA: ${PAINEL_SENHA:?defina PAINEL_SENHA}
-    ports:
-      - "3000:3000"
+    # Sem "ports": no Easypanel o acesso é pelo domínio, apontando para o serviço web na porta 3000.
+    # Para rodar localmente, use: docker compose -f docker-compose.yml -f docker-compose.local.yml up
+    expose:
+      - "3000"
 
   worker:
     build: { context: ., dockerfile: Dockerfile.worker }
@@ -44,6 +46,7 @@ services:
       DATABASE_URL: postgresql://cacamilhas:${POSTGRES_PASSWORD}@postgres:5432/cacamilhas
       REDIS_URL: redis://redis:6379
       TELEGRAM_BOT_TOKEN: ${TELEGRAM_BOT_TOKEN:-}
+      TELEGRAM_CHAT_ID: ${TELEGRAM_CHAT_ID:-}
       FLIGHT_PROVIDER: ${FLIGHT_PROVIDER:-smiles}
       SEARCH_MIN_INTERVAL_MS: ${SEARCH_MIN_INTERVAL_MS:-30000}
       SEARCH_JITTER_MS: ${SEARCH_JITTER_MS:-15000}
