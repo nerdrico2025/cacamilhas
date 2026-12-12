@@ -188,5 +188,6 @@ describe("links e mensagens", () => {
     const msg = mensagemOportunidade(o);
     expect(msg).toContain("14.500 milhas + R$ 45,00 taxa (estimada) = R$ 262,50 equiv.");
     expect(msg).toContain("01/03/2027");
+    expect(msg).toContain("Rio de Janeiro – Galeão (GIG) → Recife (REC)");
   });
 });

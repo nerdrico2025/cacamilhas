@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { IconeBusca, IconeExterno, IconeLixo, IconePausa, IconePlay, IconeSeta } from "@/components/icones";
+import { IconeBusca, IconeExterno, IconeLixo, IconePausa, IconePlay } from "@/components/icones";
 import { Status } from "@/components/status";
+import { Trecho, TrechoCompacto } from "@/components/trecho";
 import { lerConfiguracoes, prisma } from "@/lib/db";
 import { DIAS, dataCurta, diaSemana, duracao, formatarBrl, formatarMilhas, haQuanto } from "@/lib/formato";
 import { paraTarifa, resumirRota } from "@/lib/resumo";
@@ -34,9 +35,11 @@ export default async function DetalheRota({ params }: { params: Promise<{ id: st
       <Link href="/" className="voltar">← Visão geral</Link>
       <div className="pagina-topo">
         <div>
-          <h1 className="trecho" style={{ fontSize: 30 }}>
-            {r.origin} <IconeSeta /> {r.destination}
+          <div className="detalhe-status">
             {r.isActive ? <Status s={ultimoStatus} /> : <span className="pill">Pausada</span>}
+          </div>
+          <h1 className="detalhe-trecho">
+            <Trecho origem={r.origin} destino={r.destination} grande />
           </h1>
           <div className="chips">
             <span className="chip"><b>{r.tripType === "ROUND_TRIP" ? "Ida e volta" : "Somente ida"}</b></span>
@@ -157,7 +160,7 @@ export default async function DetalheRota({ params }: { params: Promise<{ id: st
               <ul className="lista-alertas">
                 {logs.map((l) => (
                   <li key={l.id}>
-                    <span className="num">{l.origin}→{l.destination} {dataCurta(l.departureDate)}</span>
+                    <span className="consulta-trecho"><TrechoCompacto origem={l.origin} destino={l.destination} /><span className="num suave">{dataCurta(l.departureDate)}</span></span>
                     <Status s={l.status} />
                   </li>
                 ))}

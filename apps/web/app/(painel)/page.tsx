@@ -1,6 +1,8 @@
 import Link from "next/link";
-import { IconeAlerta, IconeAviao, IconeMais, IconeSeta } from "@/components/icones";
+import { cidadeAeroporto } from "@cacamilhas/core";
+import { IconeAlerta, IconeAviao, IconeMais } from "@/components/icones";
 import { Status } from "@/components/status";
+import { Trecho, TrechoCompacto } from "@/components/trecho";
 import { lerConfiguracoes, prisma } from "@/lib/db";
 import { dataCurta, dataHoraBr, formatarBrl, formatarMilhas, haQuanto } from "@/lib/formato";
 import { resumirRota } from "@/lib/resumo";
@@ -58,7 +60,7 @@ export default async function VisaoGeral() {
           <div className="kpi-rotulo">Melhor oferta agora</div>
           <div className="kpi-valor num">{melhorGeral ? formatarBrl(melhorGeral.melhor!.equivalenteBrl) : "—"}</div>
           <div className="kpi-extra">
-            {melhorGeral ? `${melhorGeral.rota.origin} → ${melhorGeral.rota.destination} · ${formatarMilhas(melhorGeral.melhor!.milhas)}` : "sem dados ainda"}
+            {melhorGeral ? `${cidadeAeroporto(melhorGeral.rota.origin) ?? melhorGeral.rota.origin} → ${cidadeAeroporto(melhorGeral.rota.destination) ?? melhorGeral.rota.destination} · ${formatarMilhas(melhorGeral.melhor!.milhas)}` : "sem dados ainda"}
           </div>
         </div>
         <div className="cartao kpi">
@@ -86,13 +88,13 @@ export default async function VisaoGeral() {
           {resumos.map(({ rota: r, melhor, noAlvo, ultimoStatus, ultimaConsulta }) => (
             <Link key={r.id} href={`/rotas/${r.id}`} className={r.isActive ? "cartao rota" : "cartao rota inativa"}>
               <div className="rota-topo">
-                <div>
-                  <div className="trecho">{r.origin} <IconeSeta /> {r.destination}</div>
-                  <div className="rota-meta">
-                    {r.tripType === "ROUND_TRIP" ? `Ida e volta · ${r.minDays}–${r.maxDays} dias` : "Somente ida"} · {dataCurta(r.dateStart)} a {dataCurta(r.dateEnd)}
-                  </div>
+                <div className="rota-meta">
+                  {r.tripType === "ROUND_TRIP" ? `Ida e volta · ${r.minDays}–${r.maxDays} dias` : "Somente ida"} · {dataCurta(r.dateStart)} a {dataCurta(r.dateEnd)}
                 </div>
                 {r.isActive ? <Status s={ultimoStatus} /> : <span className="pill">Pausada</span>}
+              </div>
+              <div className="rota-trecho">
+                <Trecho origem={r.origin} destino={r.destination} />
               </div>
               <div className="rota-preco">
                 <div className="preco-rotulo">Melhor opção</div>
@@ -137,7 +139,7 @@ export default async function VisaoGeral() {
                 {logs.map((l) => (
                   <tr key={l.id}>
                     <td className="suave">{haQuanto(l.createdAt)}</td>
-                    <td><b>{l.origin}</b> → <b>{l.destination}</b></td>
+                    <td><TrechoCompacto origem={l.origin} destino={l.destination} /></td>
                     <td className="num">{dataCurta(l.departureDate)}</td>
                     <td><Status s={l.status} /></td>
                     <td className="num suave">{l.httpStatus ?? "—"}</td>

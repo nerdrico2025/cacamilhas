@@ -63,7 +63,7 @@ export async function criarRota(_: EstadoForm, f: FormData): Promise<EstadoForm>
 async function gravarRota(f: FormData) {
   const origin = texto(f, "origin").toUpperCase();
   const destination = texto(f, "destination").toUpperCase();
-  if (!IATA.test(origin) || !IATA.test(destination)) throw new Error("Use códigos de aeroporto com 3 letras, como GIG e REC.");
+  if (!IATA.test(origin) || !IATA.test(destination)) throw new Error("Escolha a origem e o destino na lista (busque pela cidade ou pela sigla, como GIG e REC).");
   if (origin === destination) throw new Error("Origem e destino precisam ser diferentes.");
   const tripType = texto(f, "tripType") === "ROUND_TRIP" ? "ROUND_TRIP" : "ONE_WAY";
   const dateStart = texto(f, "dateStart");

@@ -1,3 +1,4 @@
+import { rotuloAeroporto } from "./aeroportos.js";
 import { formatarBrl, formatarMilhas } from "./milheiro.js";
 import type { Oportunidade } from "./oportunidades.js";
 import { linkBuscaSmiles } from "./smiles.js";
@@ -16,7 +17,7 @@ function descreverVoo(t: TarifaVoo): string {
   const paradas = t.stops === 0 ? "direto" : t.stops === 1 ? "1 parada" : `${t.stops} paradas`;
   const dur = t.durationMinutes ? `, ${Math.floor(t.durationMinutes / 60)}h${String(t.durationMinutes % 60).padStart(2, "0")}` : "";
   const voo = t.flightNumber ? ` ${t.flightNumber}` : "";
-  return `${t.origin} → ${t.destination} em ${dataBr(t.date)}${voo} (${paradas}${dur}): ${formatarMilhas(t.miles)}`;
+  return `${rotuloAeroporto(t.origin)} → ${rotuloAeroporto(t.destination)} em ${dataBr(t.date)}${voo} (${paradas}${dur}): ${formatarMilhas(t.miles)}`;
 }
 
 /** Mensagem de oportunidade em HTML do Telegram. */

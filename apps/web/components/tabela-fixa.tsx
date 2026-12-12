@@ -1,4 +1,4 @@
-import { custoPelaTabela, datasSugeridas, type Oportunidade, type TarifaVoo } from "@cacamilhas/core";
+import { custoPelaTabela, datasSugeridas, rotuloAeroporto, type Oportunidade, type TarifaVoo } from "@cacamilhas/core";
 import type { FixedChartProgram, Route } from "@prisma/client";
 import Link from "next/link";
 import { dataBr, dataCurta, diaSemana, formatarBrl, formatarMilhas } from "@/lib/formato";
@@ -103,8 +103,8 @@ export function TabelaFixa({ rota, programas, taxaBrl, melhorSmiles, idas, volta
               <details className="passos" open={i === 0}>
                 <summary>Passo a passo da busca manual</summary>
                 <div className="dados-busca">
-                  <span>Origem <b>{rota.origin}</b></span>
-                  <span>Destino <b>{rota.destination}</b></span>
+                  <span>Origem <b>{rotuloAeroporto(rota.origin)}</b></span>
+                  <span>Destino <b>{rotuloAeroporto(rota.destination)}</b></span>
                   <span>{rota.adults} adulto(s)</span>
                   <span>Só ida{idaEVolta ? " (busque ida e volta separadas)" : ""}</span>
                 </div>
