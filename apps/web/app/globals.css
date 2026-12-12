@@ -1,0 +1,28 @@
+:root { --borda: #d9dde3; --fundo: #f6f7f9; --texto: #1d2330; --suave: #5f6b7a; --ok: #1f7a3f; --alerta: #b3261e; --destaque: #ff6a00; }
+* { box-sizing: border-box; }
+body { margin: 0; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; background: var(--fundo); color: var(--texto); }
+header { display: flex; gap: 24px; align-items: center; padding: 12px 24px; background: #fff; border-bottom: 1px solid var(--borda); }
+header nav { display: flex; gap: 16px; }
+a { color: inherit; }
+.marca { font-weight: 700; color: var(--destaque); text-decoration: none; }
+main { max-width: 1100px; margin: 0 auto; padding: 24px; }
+h1 { font-size: 1.4rem; margin: 0 0 16px; }
+h2 { font-size: 1.1rem; margin: 24px 0 8px; }
+table { width: 100%; border-collapse: collapse; background: #fff; border: 1px solid var(--borda); }
+th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--borda); font-size: .92rem; vertical-align: top; }
+th { background: #eef0f3; font-weight: 600; }
+.suave { color: var(--suave); font-size: .85rem; }
+.aviso { background: #fdecea; border: 1px solid #f5c2bd; color: var(--alerta); padding: 12px 16px; border-radius: 6px; margin-bottom: 16px; display: flex; justify-content: space-between; align-items: center; gap: 16px; }
+.ok { color: var(--ok); font-weight: 600; }
+.bloqueio { color: var(--alerta); font-weight: 600; }
+.erro { color: #8a5a00; font-weight: 600; }
+form.inline { display: inline; }
+button { cursor: pointer; border: 1px solid var(--borda); background: #fff; padding: 6px 12px; border-radius: 6px; font: inherit; }
+button.primario { background: var(--destaque); border-color: var(--destaque); color: #fff; }
+.formulario { display: grid; gap: 12px; max-width: 560px; background: #fff; padding: 20px; border: 1px solid var(--borda); border-radius: 8px; }
+.formulario label { display: grid; gap: 4px; font-size: .92rem; }
+.formulario input, .formulario select { padding: 6px 8px; border: 1px solid var(--borda); border-radius: 4px; font: inherit; }
+.linha { display: flex; gap: 12px; flex-wrap: wrap; }
+.linha > * { flex: 1; }
+.dias { display: flex; gap: 8px; flex-wrap: wrap; }
+.dias label { display: flex; gap: 4px; align-items: center; }
