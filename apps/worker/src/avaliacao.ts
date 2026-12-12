@@ -2,6 +2,8 @@ import { createHash } from "node:crypto";
 import {
   atingiuAlvo,
   chaveOportunidade,
+  comparativoTabelaFixa,
+  type FaixaDistancia,
   deveAlertar,
   mensagemOportunidade,
   montarOportunidades,
@@ -54,6 +56,12 @@ export async function processarAvaliacao(job: Job<DadosAvaliacao>): Promise<void
   const candidatas = opcoes.filter((o) => atingiuAlvo(o, gatilhos)).slice(0, config.maxAlertasPorVarredura);
   console.log(`[avaliacao] ${rota.origin}-${rota.destination} varredura ${runId}: ${opcoes.length} opções, ${candidatas.length} no alvo`);
 
+  const programas = (await prisma.fixedChartProgram.findMany({ where: { isActive: true } })).map((p) => ({
+    nome: p.name,
+    milhasFixas: p.flatMiles,
+    faixas: (Array.isArray(p.bands) ? p.bands : []) as unknown as FaixaDistancia[],
+    milheiroBrl: p.mileCostBrl === null ? null : Number(p.mileCostBrl),
+  }));
   const agora = new Date();
   for (const o of candidatas) {
     const hash = createHash("sha256").update(chaveOportunidade(routeId, o)).digest("hex");
@@ -64,7 +72,10 @@ export async function processarAvaliacao(job: Job<DadosAvaliacao>): Promise<void
     const anterior = ultimo ? { precoBrl: Number(ultimo.sentPriceBrl), enviadoEm: ultimo.sentAt } : null;
     if (!deveAlertar(o, anterior, cfg.alertCooldownHours, agora)) continue;
 
-    const enviou = await notificarTelegram(mensagemOportunidade(o, rota.adults));
+    const trechos = [{ origem: o.ida.origin, destino: o.ida.destination }];
+    if (o.volta) trechos.push({ origem: o.volta.origin, destino: o.volta.destination });
+    const extras = comparativoTabelaFixa(programas, trechos, Number(cfg.estimatedTaxBrl), o.equivalenteBrl);
+    const enviou = await notificarTelegram(mensagemOportunidade(o, rota.adults, extras));
     if (enviou) {
       await prisma.alertSent.create({
         data: { routeId, fingerprintHash: hash, sentPriceBrl: o.equivalenteBrl, channel: "TELEGRAM" },

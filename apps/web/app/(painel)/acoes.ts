@@ -17,6 +17,8 @@ const ROTULOS: Record<string, string> = {
   checkIntervalHours: "intervalo",
   smilesMileCostBrl: "valor do milheiro",
   estimatedTaxBrl: "taxa estimada",
+  mileCostBrl: "milheiro do programa",
+  flatMiles: "milhas por trecho",
   alertCooldownHours: "cooldown",
 };
 
@@ -145,6 +147,35 @@ export async function salvarConfiguracoes(_: EstadoConfig, f: FormData): Promise
         ...(taxa !== null && { estimatedTaxBrl: taxa }),
         ...(cooldown !== null && { alertCooldownHours: cooldown }),
         telegramChatId: texto(f, "telegramChatId") || null,
+      },
+    });
+  } catch (e) {
+    return { erro: (e as Error).message, salvoEm: null };
+  }
+  revalidatePath("/", "layout");
+  return { erro: null, salvoEm: Date.now() };
+}
+
+export async function salvarPrograma(_: EstadoConfig, f: FormData): Promise<EstadoConfig> {
+  try {
+    const id = texto(f, "id");
+    const milheiro = decimalOpcional(f, "mileCostBrl");
+    const fixo = inteiroOpcional(f, "flatMiles");
+    const ate = f.getAll("bandAte").map((v) => Number(String(v).trim()));
+    const milhas = f.getAll("bandMilhas").map((v) => Number(String(v).trim()));
+    const bands = ate
+      .map((a, i) => ({ ateMilhasVoadas: a, milhas: milhas[i] }))
+      .filter((b) => Number.isFinite(b.ateMilhasVoadas) && b.ateMilhasVoadas > 0 && Number.isFinite(b.milhas) && b.milhas > 0)
+      .sort((a, b) => a.ateMilhasVoadas - b.ateMilhasVoadas);
+    const atual = await prisma.fixedChartProgram.findUniqueOrThrow({ where: { id } });
+    if (atual.flatMiles !== null && fixo === null) throw new Error("Informe as milhas por trecho.");
+    if (atual.flatMiles === null && bands.length === 0) throw new Error("A tabela por distância precisa de pelo menos uma faixa.");
+    await prisma.fixedChartProgram.update({
+      where: { id },
+      data: {
+        mileCostBrl: milheiro,
+        isActive: f.get("isActive") === "on",
+        ...(atual.flatMiles !== null ? { flatMiles: fixo } : { bands }),
       },
     });
   } catch (e) {

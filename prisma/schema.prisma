@@ -144,3 +144,29 @@ model AlertSent {
   @@index([routeId, fingerprintHash, sentAt])
   @@map("alerts_sent")
 }
+
+/// Programa de milhas com tabela fixa (preço conhecido, o que varia é a disponibilidade).
+model FixedChartProgram {
+  id            String    @id @default(cuid())
+  slug          String    @unique
+  name          String
+  /// Companhia que voa os trechos emitidos por esse programa (GOL, LATAM, AZUL).
+  airline       String
+  /// Preço único por trecho. Quando nulo, vale a tabela por distância (bands).
+  flatMiles     Int?
+  /// Faixas por distância: [{ "ateMilhasVoadas": 250, "milhas": 7500 }, ...]
+  bands         Json      @default("[]")
+  /// Quanto o Rafael paga por 1.000 milhas desse programa.
+  mileCostBrl   Decimal?  @db.Decimal(10, 2)
+  isActive      Boolean   @default(true)
+  sourceUrl     String
+  /// "oficial" (site do programa) ou "não oficial" (blog/fórum).
+  sourceKind    String
+  checkedAt     DateTime  @db.Date
+  siteUrl       String
+  /// Passo a passo da busca manual, um item por passo.
+  instructions  String[]
+  updatedAt     DateTime  @updatedAt
+
+  @@map("fixed_chart_programs")
+}
