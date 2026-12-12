@@ -4,7 +4,9 @@ import { IconeBusca, IconeExterno, IconeLixo, IconePausa, IconePlay, IconeSeta }
 import { Status } from "@/components/status";
 import { lerConfiguracoes, prisma } from "@/lib/db";
 import { DIAS, dataCurta, diaSemana, duracao, formatarBrl, formatarMilhas, haQuanto } from "@/lib/formato";
-import { resumirRota } from "@/lib/resumo";
+import { paraTarifa, resumirRota } from "@/lib/resumo";
+import { listarProgramas } from "@/lib/tabelas";
+import { TabelaFixa } from "@/components/tabela-fixa";
 import { alternarRota, buscarAgora, excluirRota } from "../../acoes";
 
 export const dynamic = "force-dynamic";
@@ -15,9 +17,10 @@ export default async function DetalheRota({ params }: { params: Promise<{ id: st
   if (!r) notFound();
   const cfg = await lerConfiguracoes();
   const { snapshots, melhor, noAlvo, ultimoStatus, ultimaConsulta } = await resumirRota(r, cfg);
-  const [alertas, logs] = await Promise.all([
+  const [alertas, logs, programas] = await Promise.all([
     prisma.alertSent.findMany({ where: { routeId: id }, orderBy: { sentAt: "desc" }, take: 8 }),
     prisma.searchLog.findMany({ where: { routeId: id }, orderBy: { createdAt: "desc" }, take: 8 }),
+    listarProgramas(true),
   ]);
   const dias = (l: number[]) => (l.length ? l.map((d) => DIAS[d]).join(", ") : "qualquer dia");
   const maisBaratoPorData = new Map<string, string>();
@@ -89,7 +92,17 @@ export default async function DetalheRota({ params }: { params: Promise<{ id: st
         </div>
       </div>
 
-      <div className="duas-colunas" style={{ marginTop: 16 }}>
+      <TabelaFixa
+        rota={r}
+        programas={programas}
+        taxaBrl={Number(cfg.estimatedTaxBrl)}
+        melhorSmiles={melhor}
+        idas={snapshots.filter((s) => s.direction === "OUTBOUND").map(paraTarifa)}
+        voltas={snapshots.filter((s) => s.direction === "INBOUND").map(paraTarifa)}
+      />
+
+      <div className="secao-titulo"><h2>Smiles</h2></div>
+      <div className="duas-colunas">
         <div className="cartao">
           <div className="cartao-corpo" style={{ paddingBottom: 8 }}><h2 style={{ fontSize: 16 }}>Tarifas da última varredura</h2></div>
           {snapshots.length === 0 ? (

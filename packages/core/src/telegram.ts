@@ -20,7 +20,7 @@ function descreverVoo(t: TarifaVoo): string {
 }
 
 /** Mensagem de oportunidade em HTML do Telegram. */
-export function mensagemOportunidade(o: Oportunidade, adults = 1): string {
+export function mensagemOportunidade(o: Oportunidade, adults = 1, extras: string[] = []): string {
   const linhas = [
     "✈️ <b>Oportunidade Smiles</b>",
     "",
@@ -34,6 +34,7 @@ export function mensagemOportunidade(o: Oportunidade, adults = 1): string {
     `<a href="${linkBuscaSmiles({ ...o.ida, adults })}">Abrir busca da ida na Smiles</a>`,
   );
   if (o.volta) linhas.push(`<a href="${linkBuscaSmiles({ ...o.volta, adults })}">Abrir busca da volta na Smiles</a>`);
+  if (extras.length > 0) linhas.push("", ...extras.map(escapar));
   return linhas.join("\n");
 }
 

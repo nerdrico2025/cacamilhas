@@ -2,7 +2,7 @@ import { atingiuAlvo, montarOportunidades, paraDataISO, type Oportunidade, type 
 import type { PriceSnapshot, Route, Settings } from "@prisma/client";
 import { prisma } from "./db";
 
-function paraTarifa(s: PriceSnapshot): TarifaVoo {
+export function paraTarifa(s: PriceSnapshot): TarifaVoo {
   return {
     origin: s.origin,
     destination: s.destination,
