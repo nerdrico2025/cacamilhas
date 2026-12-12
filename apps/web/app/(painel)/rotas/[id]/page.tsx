@@ -1,14 +1,14 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { IconeBusca, IconeExterno, IconeLixo, IconePausa, IconePlay } from "@/components/icones";
+import { IconeAlerta, IconeBusca, IconeExterno, IconeLixo, IconePausa, IconePlay } from "@/components/icones";
 import { Status } from "@/components/status";
 import { Trecho, TrechoCompacto } from "@/components/trecho";
 import { lerConfiguracoes, prisma } from "@/lib/db";
-import { DIAS, dataCurta, diaSemana, duracao, formatarBrl, formatarMilhas, haQuanto } from "@/lib/formato";
+import { DIAS, dataCurta, dataHoraBr, diaSemana, duracao, formatarBrl, formatarMilhas, haQuanto } from "@/lib/formato";
 import { paraTarifa, resumirRota } from "@/lib/resumo";
 import { listarProgramas } from "@/lib/tabelas";
 import { TabelaFixa } from "@/components/tabela-fixa";
-import { alternarRota, buscarAgora, excluirRota } from "../../acoes";
+import { alternarRota, buscarAgora, excluirRota, retomarColetor } from "../../acoes";
 
 export const dynamic = "force-dynamic";
 
@@ -33,6 +33,18 @@ export default async function DetalheRota({ params }: { params: Promise<{ id: st
   return (
     <>
       <Link href="/" className="voltar">← Visão geral</Link>
+      {cfg.collectorPaused && (
+        <div className="faixa">
+          <div className="faixa-icone"><IconeAlerta /></div>
+          <div className="faixa-texto">
+            <strong>Coletor pausado por bloqueio da Smiles</strong>
+            {cfg.collectorPauseReason} · desde {dataHoraBr(cfg.collectorPausedAt)}. “Buscar agora” fica desligado até você retomar.
+          </div>
+          <form action={retomarColetor}>
+            <button className="btn btn-primario">Retomar coletor</button>
+          </form>
+        </div>
+      )}
       <div className="pagina-topo">
         <div>
           <div className="detalhe-status">
@@ -55,7 +67,7 @@ export default async function DetalheRota({ params }: { params: Promise<{ id: st
         <div className="acoes">
           <form action={buscarAgora}>
             <input type="hidden" name="id" value={r.id} />
-            <button className="btn btn-primario" disabled={cfg.collectorPaused}><IconeBusca /> Buscar agora</button>
+            <button className="btn btn-primario" disabled={cfg.collectorPaused} title={cfg.collectorPaused ? "Coletor pausado por bloqueio. Retome o coletor primeiro." : undefined}><IconeBusca /> Buscar agora</button>
           </form>
           <form action={alternarRota}>
             <input type="hidden" name="id" value={r.id} />

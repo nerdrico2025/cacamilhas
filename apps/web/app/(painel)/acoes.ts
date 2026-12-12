@@ -126,7 +126,7 @@ export async function retomarColetor() {
     data: { collectorPaused: false, collectorPausedAt: null, collectorPauseReason: null },
   });
   await filas().busca.resume();
-  revalidatePath("/");
+  revalidatePath("/", "layout");
 }
 
 export interface EstadoConfig {
