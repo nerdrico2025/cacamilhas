@@ -31,6 +31,7 @@ services:
     environment:
       DATABASE_URL: postgresql://cacamilhas:${POSTGRES_PASSWORD}@postgres:5432/cacamilhas
       REDIS_URL: redis://redis:6379
+      PAINEL_USUARIO: ${PAINEL_USUARIO:-admin}
       PAINEL_SENHA: ${PAINEL_SENHA:?defina PAINEL_SENHA}
     # Sem "ports": no Easypanel o acesso é pelo domínio, apontando para o serviço web na porta 3000.
     # Para rodar localmente, use: docker compose -f docker-compose.yml -f docker-compose.local.yml up

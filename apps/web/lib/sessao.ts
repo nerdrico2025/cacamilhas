@@ -1,0 +1,58 @@
+/**
+ * Sessão do painel: cookie assinado com HMAC-SHA256 (Web Crypto, funciona no middleware e no servidor).
+ * Valor do cookie: "<usuario>.<expira_em_ms>.<assinatura>".
+ */
+export const COOKIE_SESSAO = "cm_sessao";
+export const DURACAO_SESSAO_MS = 30 * 24 * 60 * 60 * 1000;
+
+function segredo(): string {
+  const s = process.env.SESSION_SECRET || process.env.PAINEL_SENHA;
+  if (!s) throw new Error("Defina PAINEL_SENHA");
+  return `cacamilhas:${s}`;
+}
+
+function base64url(buf: ArrayBuffer): string {
+  let bin = "";
+  for (const b of new Uint8Array(buf)) bin += String.fromCharCode(b);
+  return btoa(bin).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+}
+
+async function assinar(texto: string): Promise<string> {
+  const chave = await crypto.subtle.importKey(
+    "raw",
+    new TextEncoder().encode(segredo()),
+    { name: "HMAC", hash: "SHA-256" },
+    false,
+    ["sign"],
+  );
+  return base64url(await crypto.subtle.sign("HMAC", chave, new TextEncoder().encode(texto)));
+}
+
+/** Comparação em tempo constante para strings. */
+export function iguais(a: string, b: string): boolean {
+  const ea = new TextEncoder().encode(a);
+  const eb = new TextEncoder().encode(b);
+  let dif = ea.length ^ eb.length;
+  for (let i = 0; i < Math.max(ea.length, eb.length); i++) dif |= (ea[i] ?? 0) ^ (eb[i] ?? 0);
+  return dif === 0;
+}
+
+export async function criarSessao(usuario: string, agora = Date.now()): Promise<string> {
+  const corpo = `${encodeURIComponent(usuario)}.${agora + DURACAO_SESSAO_MS}`;
+  return `${corpo}.${await assinar(corpo)}`;
+}
+
+/** Devolve o usuário da sessão, ou null se o cookie for inválido ou estiver vencido. */
+export async function lerSessao(valor: string | undefined, agora = Date.now()): Promise<string | null> {
+  if (!valor) return null;
+  const partes = valor.split(".");
+  if (partes.length !== 3) return null;
+  const [usuario, expira, assinatura] = partes;
+  if (!/^\d+$/.test(expira) || Number(expira) < agora) return null;
+  if (!iguais(assinatura, await assinar(`${usuario}.${expira}`))) return null;
+  return decodeURIComponent(usuario);
+}
+
+export function usuarioDoPainel(): string {
+  return process.env.PAINEL_USUARIO || "admin";
+}

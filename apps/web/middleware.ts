@@ -1,20 +1,21 @@
 import { NextResponse, type NextRequest } from "next/server";
+import { COOKIE_SESSAO, lerSessao } from "./lib/sessao";
 
-/** Login único: autenticação básica com a senha de PAINEL_SENHA. */
-export function middleware(req: NextRequest) {
-  const senha = process.env.PAINEL_SENHA;
-  if (!senha) {
+/** Tudo exige sessão, menos a tela de login. */
+export async function middleware(req: NextRequest) {
+  if (!process.env.PAINEL_SENHA) {
     return new NextResponse("Defina PAINEL_SENHA para usar o painel.", { status: 503 });
   }
-  const auth = req.headers.get("authorization") ?? "";
-  if (auth.startsWith("Basic ")) {
-    const [, informada] = atob(auth.slice(6)).split(/:(.*)/s);
-    if (informada === senha) return NextResponse.next();
-  }
-  return new NextResponse("Autenticação necessária", {
-    status: 401,
-    headers: { "WWW-Authenticate": 'Basic realm="Caca Milhas", charset="UTF-8"' },
-  });
+  const { pathname } = req.nextUrl;
+  if (pathname === "/login") return NextResponse.next();
+
+  const usuario = await lerSessao(req.cookies.get(COOKIE_SESSAO)?.value);
+  if (usuario) return NextResponse.next();
+
+  const url = req.nextUrl.clone();
+  url.pathname = "/login";
+  url.search = pathname === "/" ? "" : `?volta=${encodeURIComponent(pathname)}`;
+  return NextResponse.redirect(url);
 }
 
-export const config = { matcher: ["/((?!_next/static|_next/image|favicon.ico).*)"] };
+export const config = { matcher: ["/((?!_next/static|_next/image|favicon.ico|icon.svg).*)"] };

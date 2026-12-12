@@ -41,7 +41,7 @@ cp .env.example .env   # preencha as senhas e o Telegram
 docker compose -f docker-compose.yml -f docker-compose.local.yml up -d --build
 ```
 
-O painel fica em `http://localhost:3000` (usuário qualquer, senha `PAINEL_SENHA`). O serviço `web` aplica as
+O painel fica em `http://localhost:3000` (login com `PAINEL_USUARIO` e `PAINEL_SENHA`). O serviço `web` aplica as
 migrações ao subir. No Easypanel, crie um app a partir deste repositório usando o `docker-compose.yml`, ou crie
 Postgres e Redis como serviços e dois apps com `Dockerfile.web` e `Dockerfile.worker`.
 
@@ -69,6 +69,7 @@ DATABASE_URL=... REDIS_URL=... PAINEL_SENHA=teste npm run dev:web
 | --- | --- | --- | --- |
 | `DATABASE_URL` | web, worker | | Postgres |
 | `REDIS_URL` | web, worker | `redis://localhost:6379` | Filas |
+| `PAINEL_USUARIO` | web | `admin` | Usuário do login do painel |
 | `PAINEL_SENHA` | web | | Senha do painel (obrigatória) |
 | `TELEGRAM_BOT_TOKEN` | worker | | Bot do Telegram |
 | `TELEGRAM_CHAT_ID` | worker | | Chat que recebe os alertas (o valor salvo no painel tem prioridade) |
