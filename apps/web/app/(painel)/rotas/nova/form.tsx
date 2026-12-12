@@ -2,6 +2,8 @@
 
 import Link from "next/link";
 import { startTransition, useActionState, useState } from "react";
+import { CampoAeroporto } from "@/components/campo-aeroporto";
+import { IconeDecolagem, IconePouso, IconeTroca } from "@/components/icones";
 import { DIAS } from "@/lib/formato";
 import { criarRota, type EstadoForm } from "../../acoes";
 
@@ -22,6 +24,8 @@ export function FormRota() {
   const [estado, acao, enviando] = useActionState<EstadoForm, FormData>(criarRota, { erro: null });
   const [tipo, setTipo] = useState<"ONE_WAY" | "ROUND_TRIP">("ONE_WAY");
   const idaEVolta = tipo === "ROUND_TRIP";
+  const [origem, setOrigem] = useState("");
+  const [destino, setDestino] = useState("");
 
   return (
     <form
@@ -35,28 +39,52 @@ export function FormRota() {
     >
       <section className="cartao form-secao">
         <h3>Trecho</h3>
-        <div className="linha">
-          <label className="campo">
-            <span>Origem</span>
-            <input name="origin" className="iata" required maxLength={3} placeholder="GIG" autoComplete="off" />
-          </label>
-          <label className="campo">
-            <span>Destino</span>
-            <input name="destination" className="iata" required maxLength={3} placeholder="REC" autoComplete="off" />
-          </label>
-          <label className="campo">
+        <div className="trecho-campos">
+          <CampoAeroporto
+            nome="origin"
+            rotulo="Origem"
+            icone={<IconeDecolagem />}
+            valor={origem}
+            aoMudar={setOrigem}
+            placeholder="De onde? Cidade ou sigla"
+          />
+          <button
+            type="button"
+            className="inverter"
+            title="Inverter origem e destino"
+            aria-label="Inverter origem e destino"
+            disabled={!origem && !destino}
+            onClick={() => {
+              setOrigem(destino);
+              setDestino(origem);
+            }}
+          >
+            <IconeTroca />
+          </button>
+          <CampoAeroporto
+            nome="destination"
+            rotulo="Destino"
+            icone={<IconePouso />}
+            valor={destino}
+            aoMudar={setDestino}
+            placeholder="Para onde? Cidade ou sigla"
+          />
+        </div>
+        {origem && origem === destino && <p className="erro-form">Origem e destino precisam ser diferentes.</p>}
+        <div className="trecho-opcoes">
+          <div className="segmentado" role="radiogroup" aria-label="Tipo de viagem">
+            <label>
+              <input type="radio" name="tripType" value="ONE_WAY" checked={!idaEVolta} onChange={() => setTipo("ONE_WAY")} />
+              <span>Somente ida</span>
+            </label>
+            <label>
+              <input type="radio" name="tripType" value="ROUND_TRIP" checked={idaEVolta} onChange={() => setTipo("ROUND_TRIP")} />
+              <span>Ida e volta</span>
+            </label>
+          </div>
+          <label className="campo campo-adultos">
             <span>Adultos</span>
             <input type="number" name="adults" min={1} max={9} defaultValue={1} />
-          </label>
-        </div>
-        <div className="segmentado" role="radiogroup" aria-label="Tipo de viagem">
-          <label>
-            <input type="radio" name="tripType" value="ONE_WAY" checked={!idaEVolta} onChange={() => setTipo("ONE_WAY")} />
-            <span>Somente ida</span>
-          </label>
-          <label>
-            <input type="radio" name="tripType" value="ROUND_TRIP" checked={idaEVolta} onChange={() => setTipo("ROUND_TRIP")} />
-            <span>Ida e volta</span>
           </label>
         </div>
       </section>

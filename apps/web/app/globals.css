@@ -132,8 +132,6 @@ h1, h2, h3 { margin: 0; letter-spacing: -0.02em; }
 .rota { display: flex; flex-direction: column; transition: box-shadow .2s, border-color .2s, transform .2s; }
 .rota:hover { box-shadow: var(--sombra-alta); border-color: var(--borda-forte); transform: translateY(-1px); }
 .rota-topo { padding: 18px 20px 0; display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
-.trecho { display: flex; align-items: center; gap: 10px; font-size: 22px; font-weight: 700; letter-spacing: .01em; }
-.trecho svg { color: var(--texto-3); }
 .rota-meta { color: var(--texto-3); font-size: 13px; margin-top: 2px; }
 .rota-preco { padding: 16px 20px; }
 .preco-rotulo { color: var(--texto-3); font-size: 12px; font-weight: 500; text-transform: uppercase; letter-spacing: .04em; }
@@ -298,3 +296,100 @@ tr.destaque td:first-child { box-shadow: inset 3px 0 0 var(--marca); }
 .faixa-linha { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .faixa-linha input { width: 120px; height: 38px; padding: 0 10px; border-radius: 8px; border: 1px solid var(--borda-forte); font: inherit; }
 .faixa-linha input:focus { outline: none; border-color: var(--marca); box-shadow: 0 0 0 4px rgba(240, 90, 26, .12); }
+
+/* ---------- Trecho com cidades ---------- */
+.rota-topo { align-items: center; }
+.rota-topo .rota-meta { margin-top: 0; }
+.rota-trecho { padding: 14px 20px 0; }
+.trecho-cidades { display: flex; align-items: center; gap: 14px; min-width: 0; }
+.ponto { display: grid; min-width: 0; max-width: 42%; }
+.ponto.direita { text-align: right; }
+.ponto-sigla { font-size: 24px; font-weight: 750; letter-spacing: .02em; line-height: 1.15; }
+.ponto-cidade { color: var(--texto-2); font-size: 13px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.trecho-linha {
+  flex: 1; min-width: 32px; position: relative; display: grid; place-items: center; color: var(--marca);
+  align-self: flex-start; height: 28px;
+}
+.trecho-linha::before {
+  content: ""; position: absolute; left: 0; right: 0; top: 50%;
+  border-top: 2px dashed var(--borda-forte);
+}
+.trecho-linha::after {
+  content: ""; position: absolute; right: -2px; top: calc(50% - 3px); width: 6px; height: 6px; border-radius: 50%;
+  background: var(--borda-forte);
+}
+.trecho-linha svg { position: relative; width: 18px; height: 18px; padding: 0 6px; box-sizing: content-box; background: var(--superficie); transform: rotate(45deg); }
+.trecho-cidades.grande { gap: 20px; max-width: 640px; }
+.trecho-cidades.grande .ponto { max-width: 45%; }
+.trecho-cidades.grande .ponto-sigla { font-size: 38px; letter-spacing: .01em; }
+.trecho-cidades.grande .ponto-cidade { font-size: 15px; white-space: normal; }
+.trecho-cidades.grande .trecho-linha { height: 44px; min-width: 64px; }
+.trecho-cidades.grande .trecho-linha svg { width: 22px; height: 22px; background: var(--bg); }
+.detalhe-status { margin-bottom: 10px; }
+.detalhe-trecho { font-size: inherit; font-weight: inherit; }
+
+.trecho-compacto { display: inline-flex; align-items: baseline; gap: 8px; }
+.trecho-compacto-ponto { display: inline-flex; align-items: baseline; gap: 6px; }
+.trecho-compacto-ponto b { font-weight: 700; letter-spacing: .02em; }
+.trecho-compacto-ponto span { color: var(--texto-3); font-size: 12.5px; }
+.trecho-compacto-seta { color: var(--texto-3); }
+.consulta-trecho { display: grid; gap: 2px; min-width: 0; }
+.lista-alertas li { align-items: center; gap: 12px; }
+
+/* ---------- Campo de aeroporto (busca por cidade ou sigla) ---------- */
+.campo > label { font-size: 13px; font-weight: 550; color: var(--texto-2); }
+.trecho-campos { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); gap: 10px; align-items: start; }
+.trecho-opcoes { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+.campo-adultos { width: 140px; }
+.inverter {
+  width: 40px; height: 40px; margin-top: 31px; border-radius: 50%; border: 1px solid var(--borda-forte); background: var(--superficie);
+  color: var(--texto-2); display: grid; place-items: center; cursor: pointer; box-shadow: var(--sombra);
+  transition: transform .25s, color .15s, border-color .15s, background .15s;
+}
+.inverter:hover:not(:disabled) { color: var(--marca-escura); border-color: var(--marca); background: var(--marca-suave); transform: rotate(180deg); }
+.inverter:disabled { opacity: .45; cursor: default; box-shadow: none; }
+.inverter svg { width: 16px; height: 16px; }
+
+.aeroporto { position: relative; }
+.campo .aeroporto input[type="text"] { height: 52px; padding: 0 64px 0 42px; font-size: 15px; font-weight: 550; text-overflow: ellipsis; }
+.campo .aeroporto input[type="text"]::placeholder { font-weight: 400; color: var(--texto-3); }
+.aeroporto-icone { position: absolute; left: 14px; top: 26px; transform: translateY(-50%); color: var(--texto-3); display: grid; pointer-events: none; transition: color .15s; }
+.aeroporto.escolhido .aeroporto-icone, .aeroporto:focus-within .aeroporto-icone { color: var(--marca); }
+.aeroporto-sigla {
+  position: absolute; right: 10px; top: 26px; transform: translateY(-50%); pointer-events: none;
+  padding: 3px 8px; border-radius: 7px; background: var(--marca-suave); color: var(--marca-escura);
+  font-size: 12.5px; font-weight: 700; letter-spacing: .06em;
+}
+.aeroporto-sigla.fora { background: var(--aviso-suave); color: var(--aviso); }
+.aeroporto-aviso { color: var(--aviso) !important; }
+.aeroporto-lista {
+  position: absolute; z-index: 20; top: calc(100% + 6px); left: 0; right: 0; min-width: 300px;
+  margin: 0; padding: 6px; list-style: none; max-height: 340px; overflow-y: auto;
+  background: var(--superficie); border: 1px solid var(--borda); border-radius: 12px; box-shadow: var(--sombra-alta);
+  animation: surgir .12s ease-out;
+}
+@keyframes surgir { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
+.aeroporto-lista li[role="option"] {
+  display: flex; align-items: center; gap: 12px; padding: 8px 10px; border-radius: 9px; cursor: pointer;
+}
+.aeroporto-lista li.ativo { background: var(--marca-suave); }
+.opcao-sigla {
+  flex: none; width: 46px; height: 34px; display: grid; place-items: center; border-radius: 8px;
+  background: var(--superficie-2); border: 1px solid var(--borda); font-weight: 700; font-size: 13px; letter-spacing: .06em; color: var(--texto);
+}
+.aeroporto-lista li.ativo .opcao-sigla { background: var(--superficie); border-color: #fbd2bd; color: var(--marca-escura); }
+.opcao-texto { display: grid; min-width: 0; flex: 1; }
+.opcao-texto b { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.opcao-texto b mark { background: none; color: var(--marca-escura); }
+.opcao-texto small { color: var(--texto-3); font-size: 12.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.opcao-intl { flex: none; font-size: 11px; font-weight: 600; color: var(--texto-3); border: 1px solid var(--borda); border-radius: 999px; padding: 1px 8px; }
+.aeroporto-grupo { padding: 6px 10px 4px; font-size: 11.5px; font-weight: 600; text-transform: uppercase; letter-spacing: .05em; color: var(--texto-3); }
+.aeroporto-vazio { padding: 12px 10px; color: var(--texto-2); font-size: 13px; }
+
+@media (max-width: 640px) {
+  .trecho-campos { grid-template-columns: 1fr; }
+  .inverter { justify-self: center; transform: rotate(90deg); margin: -4px 0; }
+  .inverter:hover:not(:disabled) { transform: rotate(270deg); }
+  .trecho-cidades.grande .ponto-sigla { font-size: 30px; }
+  .aeroporto-lista { min-width: 0; }
+}
