@@ -1,0 +1,146 @@
+generator client {
+  provider      = "prisma-client-js"
+  binaryTargets = ["native", "debian-openssl-3.0.x"]
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum TripType {
+  ONE_WAY
+  ROUND_TRIP
+}
+
+enum Direction {
+  OUTBOUND
+  INBOUND
+}
+
+enum Provider {
+  SMILES
+  GOL
+}
+
+enum SearchStatus {
+  OK
+  BLOCKED
+  ERROR
+}
+
+enum AlertChannel {
+  TELEGRAM
+  EMAIL
+}
+
+/// Linha única (id = 1) com as configurações globais.
+model Settings {
+  id                  Int       @id @default(1)
+  smilesMileCostBrl   Decimal   @default(15) @db.Decimal(10, 2) /// valor do milheiro (R$ por 1.000 milhas)
+  estimatedTaxBrl     Decimal   @default(45) @db.Decimal(10, 2) /// taxa de embarque estimada (a busca da Smiles não traz a taxa)
+  telegramChatId      String?
+  alertCooldownHours  Int       @default(24)
+  /// Coletor pausado após bloqueio. Só volta quando alguém retomar pela tela.
+  collectorPaused     Boolean   @default(false)
+  collectorPausedAt   DateTime?
+  collectorPauseReason String?
+  updatedAt           DateTime  @updatedAt
+
+  @@map("settings")
+}
+
+model Route {
+  id                 String    @id @default(cuid())
+  origin             String    @db.VarChar(3)
+  destination        String    @db.VarChar(3)
+  tripType           TripType  @default(ONE_WAY)
+  dateStart          DateTime  @db.Date
+  dateEnd            DateTime  @db.Date
+  minDays            Int?
+  maxDays            Int?
+  /// Dias da semana permitidos (0 = domingo ... 6 = sábado). Vazio = todos.
+  outboundWeekdays   Int[]
+  returnWeekdays     Int[]
+  directOnly         Boolean   @default(false)
+  maxStops           Int?
+  adults             Int       @default(1)
+  targetPriceBrl     Decimal?  @db.Decimal(10, 2)
+  targetMiles        Int?
+  isActive           Boolean   @default(true)
+  checkIntervalHours Int       @default(6)
+  lastCheckedAt      DateTime?
+  createdAt          DateTime  @default(now())
+  updatedAt          DateTime  @updatedAt
+
+  snapshots  PriceSnapshot[]
+  searchLogs SearchLog[]
+  alerts     AlertSent[]
+
+  @@map("routes")
+}
+
+/// Uma tarifa encontrada para um trecho (somente ida) numa varredura.
+model PriceSnapshot {
+  id              String    @id @default(cuid())
+  routeId         String
+  runId           String
+  direction       Direction
+  provider        Provider
+  origin          String    @db.VarChar(3)
+  destination     String    @db.VarChar(3)
+  departureDate   DateTime  @db.Date
+  departureAt     DateTime?
+  flightNumber    String?
+  priceMiles      Int?
+  priceCashBrl    Decimal?  @db.Decimal(10, 2)
+  taxBrl          Decimal?  @db.Decimal(10, 2)
+  equivalentBrl   Decimal?  @db.Decimal(10, 2)
+  stops           Int
+  durationMinutes Int?
+  deepLink        String
+  scrapedAt       DateTime  @default(now())
+
+  route Route @relation(fields: [routeId], references: [id], onDelete: Cascade)
+
+  @@index([routeId, runId])
+  @@index([routeId, scrapedAt])
+  @@map("price_snapshots")
+}
+
+/// Registro de cada consulta feita à Smiles (inclui bloqueios).
+model SearchLog {
+  id            String       @id @default(cuid())
+  routeId       String
+  runId         String
+  provider      Provider
+  origin        String       @db.VarChar(3)
+  destination   String       @db.VarChar(3)
+  departureDate DateTime     @db.Date
+  status        SearchStatus
+  httpStatus    Int?
+  message       String?
+  flightsFound  Int          @default(0)
+  durationMs    Int?
+  createdAt     DateTime     @default(now())
+
+  route Route @relation(fields: [routeId], references: [id], onDelete: Cascade)
+
+  @@index([routeId, createdAt])
+  @@index([status, createdAt])
+  @@map("search_logs")
+}
+
+model AlertSent {
+  id              String       @id @default(cuid())
+  routeId         String
+  fingerprintHash String
+  sentPriceBrl    Decimal      @db.Decimal(10, 2)
+  channel         AlertChannel
+  sentAt          DateTime     @default(now())
+
+  route Route @relation(fields: [routeId], references: [id], onDelete: Cascade)
+
+  @@index([routeId, fingerprintHash, sentAt])
+  @@map("alerts_sent")
+}

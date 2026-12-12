@@ -1,0 +1,55 @@
+# Stack completa. No Easypanel dá para usar este compose direto
+# ou criar Postgres e Redis como serviços e apontar os dois apps para eles.
+services:
+  postgres:
+    image: postgres:16
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: cacamilhas
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?defina POSTGRES_PASSWORD}
+      POSTGRES_DB: cacamilhas
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U cacamilhas"]
+      interval: 10s
+      retries: 5
+
+  redis:
+    image: redis:7
+    restart: unless-stopped
+    command: ["redis-server", "--appendonly", "yes"]
+    volumes:
+      - redisdata:/data
+
+  web:
+    build: { context: ., dockerfile: Dockerfile.web }
+    restart: unless-stopped
+    depends_on:
+      postgres: { condition: service_healthy }
+      redis: { condition: service_started }
+    environment:
+      DATABASE_URL: postgresql://cacamilhas:${POSTGRES_PASSWORD}@postgres:5432/cacamilhas
+      REDIS_URL: redis://redis:6379
+      PAINEL_SENHA: ${PAINEL_SENHA:?defina PAINEL_SENHA}
+    ports:
+      - "3000:3000"
+
+  worker:
+    build: { context: ., dockerfile: Dockerfile.worker }
+    restart: unless-stopped
+    depends_on:
+      web: { condition: service_started }
+    environment:
+      DATABASE_URL: postgresql://cacamilhas:${POSTGRES_PASSWORD}@postgres:5432/cacamilhas
+      REDIS_URL: redis://redis:6379
+      TELEGRAM_BOT_TOKEN: ${TELEGRAM_BOT_TOKEN:-}
+      FLIGHT_PROVIDER: ${FLIGHT_PROVIDER:-smiles}
+      SEARCH_MIN_INTERVAL_MS: ${SEARCH_MIN_INTERVAL_MS:-30000}
+      SEARCH_JITTER_MS: ${SEARCH_JITTER_MS:-15000}
+      MAX_SEARCHES_PER_RUN: ${MAX_SEARCHES_PER_RUN:-12}
+    shm_size: "1gb"
+
+volumes:
+  pgdata:
+  redisdata:
